@@ -52,26 +52,91 @@
   const sectionNames = Object.fromEntries(
     links.map((a) => [a.hash.slice(1), a.querySelector("span").textContent]),
   );
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const view = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!view) return;
-      const id = view.target.id;
-      for (const a of links) {
-        const active = a.hash === "#" + id;
-        a.classList.toggle("active", active);
-        if (active) a.setAttribute("aria-current", "location");
-        else a.removeAttribute("aria-current");
-      }
-      text($("currentSection"), sectionNames[id] || "Inicio");
-    },
-    { rootMargin: "-15% 0px -60% 0px", threshold: 0 },
-  );
-  document
-    .querySelectorAll(".page-section")
-    .forEach((s) => observer.observe(s));
+  
+/* NEKI HUB - NAVEGACIÓN LATERAL CORREGIDA */
+
+const seccionesNavegacion = [
+  ...document.querySelectorAll('.page-section')
+];
+
+function activarSeccion(id) {
+  for (const enlace of links) {
+    const activo = enlace.hash === '#' + id;
+
+    enlace.classList.toggle('active', activo);
+
+    if (activo) {
+      enlace.setAttribute('aria-current', 'location');
+    } else {
+      enlace.removeAttribute('aria-current');
+    }
+  }
+
+  text($('currentSection'), sectionNames[id] || 'Inicio');
+}
+
+function detectarSeccionActiva() {
+  const barra = document.querySelector('.topbar');
+
+  const altoBarra = barra
+    ? barra.getBoundingClientRect().height
+    : 70;
+
+  const linea =
+    altoBarra + (window.innerHeight - altoBarra) * 0.35;
+
+  let idActivo = seccionesNavegacion[0]?.id || 'inicio';
+
+  for (const seccion of seccionesNavegacion) {
+    if (seccion.getBoundingClientRect().top <= linea) {
+      idActivo = seccion.id;
+    } else {
+      break;
+    }
+  }
+
+  const alFinal =
+    window.scrollY + window.innerHeight >=
+    document.documentElement.scrollHeight - 5;
+
+  if (alFinal && seccionesNavegacion.length > 0) {
+    idActivo = seccionesNavegacion[
+      seccionesNavegacion.length - 1
+    ].id;
+  }
+
+  activarSeccion(idActivo);
+}
+
+let actualizacionPendiente = false;
+
+function actualizarNavegacion() {
+  if (actualizacionPendiente) return;
+
+  actualizacionPendiente = true;
+
+  requestAnimationFrame(() => {
+    detectarSeccionActiva();
+    actualizacionPendiente = false;
+  });
+}
+
+window.addEventListener('scroll', actualizarNavegacion, {
+  passive: true
+});
+
+window.addEventListener('resize', actualizarNavegacion);
+window.addEventListener('hashchange', actualizarNavegacion);
+
+for (const enlace of links) {
+  enlace.addEventListener('click', () => {
+    activarSeccion(enlace.hash.slice(1));
+  });
+}
+
+actualizarNavegacion();
+
+ 
   text($("footerYear"), new Date().getFullYear());
 
   /* Información editable centralizada en config.js */
@@ -698,4 +763,49 @@
       button.innerHTML = buttonText;
     }
   });
+
+/* NEKI HUB - CENTRAR NAVEGACIÓN EN EL CONTENIDO */
+
+document.addEventListener("click", function (event) {
+  const enlace = event.target.closest(".nav-link[href^='#']");
+
+  if (!enlace) return;
+
+  const id = enlace.getAttribute("href").substring(1);
+  const seccion = document.getElementById(id);
+
+  if (!seccion) return;
+
+  event.preventDefault();
+
+  // Inicio conserva su posición original.
+  const destino = id === "inicio"
+    ? seccion
+    : seccion.querySelector(".section-heading") || seccion;
+
+  // Altura de la barra superior.
+  const barra = document.querySelector(".topbar");
+  const altoBarra = barra ? barra.offsetHeight : 70;
+
+  // Separación entre la barra y el título.
+  const separacion = 18;
+
+  // Posición exacta a la que debe desplazarse.
+  const posicion =
+    window.scrollY +
+    destino.getBoundingClientRect().top -
+    altoBarra -
+    separacion;
+
+  window.scrollTo({
+    top: Math.max(0, posicion),
+    behavior: "smooth"
+  });
+
+  // Mantener actualizada la dirección de la sección.
+  if (window.location.hash !== "#" + id) {
+    history.pushState(null, "", "#" + id);
+  }
+}, true);
+
 })();

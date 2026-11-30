@@ -56,7 +56,9 @@ window.NEKI_CONFIG = {
   },
   // Se puede usar USB directamente en una laptop Chrome/Edge, sin configurar Firebase.
   // Para monitorear desde celulares también, configurar Firebase Realtime Database.
-  firebaseDatabaseUrl: "", // Ej.: 'https://mi-proyecto-default-rtdb.firebaseio.com'
+  
+firebaseDatabaseUrl: "https://neki-hub-f6ca5-default-rtdb.firebaseio.com",
+
   team: [
     {
       name: "Daniel Guzmán",
