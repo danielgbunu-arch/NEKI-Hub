@@ -52,91 +52,83 @@
   const sectionNames = Object.fromEntries(
     links.map((a) => [a.hash.slice(1), a.querySelector("span").textContent]),
   );
-  
-/* NEKI HUB - NAVEGACIÓN LATERAL CORREGIDA */
 
-const seccionesNavegacion = [
-  ...document.querySelectorAll('.page-section')
-];
+  /* NEKI HUB - NAVEGACIÓN LATERAL CORREGIDA */
 
-function activarSeccion(id) {
+  const seccionesNavegacion = [...document.querySelectorAll(".page-section")];
+
+  function activarSeccion(id) {
+    for (const enlace of links) {
+      const activo = enlace.hash === "#" + id;
+
+      enlace.classList.toggle("active", activo);
+
+      if (activo) {
+        enlace.setAttribute("aria-current", "location");
+      } else {
+        enlace.removeAttribute("aria-current");
+      }
+    }
+
+    text($("currentSection"), sectionNames[id] || "Inicio");
+  }
+
+  function detectarSeccionActiva() {
+    const barra = document.querySelector(".topbar");
+
+    const altoBarra = barra ? barra.getBoundingClientRect().height : 70;
+
+    const linea = altoBarra + (window.innerHeight - altoBarra) * 0.35;
+
+    let idActivo = seccionesNavegacion[0]?.id || "inicio";
+
+    for (const seccion of seccionesNavegacion) {
+      if (seccion.getBoundingClientRect().top <= linea) {
+        idActivo = seccion.id;
+      } else {
+        break;
+      }
+    }
+
+    const alFinal =
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 5;
+
+    if (alFinal && seccionesNavegacion.length > 0) {
+      idActivo = seccionesNavegacion[seccionesNavegacion.length - 1].id;
+    }
+
+    activarSeccion(idActivo);
+  }
+
+  let actualizacionPendiente = false;
+
+  function actualizarNavegacion() {
+    if (actualizacionPendiente) return;
+
+    actualizacionPendiente = true;
+
+    requestAnimationFrame(() => {
+      detectarSeccionActiva();
+      actualizacionPendiente = false;
+    });
+  }
+
+  window.addEventListener("scroll", actualizarNavegacion, {
+    passive: true,
+  });
+
+  window.addEventListener("resize", actualizarNavegacion);
+  window.addEventListener("hashchange", actualizarNavegacion);
+
   for (const enlace of links) {
-    const activo = enlace.hash === '#' + id;
-
-    enlace.classList.toggle('active', activo);
-
-    if (activo) {
-      enlace.setAttribute('aria-current', 'location');
-    } else {
-      enlace.removeAttribute('aria-current');
-    }
+    enlace.addEventListener("click", () => {
+      activarSeccion(enlace.hash.slice(1));
+    });
   }
 
-  text($('currentSection'), sectionNames[id] || 'Inicio');
-}
+  actualizarNavegacion();
 
-function detectarSeccionActiva() {
-  const barra = document.querySelector('.topbar');
-
-  const altoBarra = barra
-    ? barra.getBoundingClientRect().height
-    : 70;
-
-  const linea =
-    altoBarra + (window.innerHeight - altoBarra) * 0.35;
-
-  let idActivo = seccionesNavegacion[0]?.id || 'inicio';
-
-  for (const seccion of seccionesNavegacion) {
-    if (seccion.getBoundingClientRect().top <= linea) {
-      idActivo = seccion.id;
-    } else {
-      break;
-    }
-  }
-
-  const alFinal =
-    window.scrollY + window.innerHeight >=
-    document.documentElement.scrollHeight - 5;
-
-  if (alFinal && seccionesNavegacion.length > 0) {
-    idActivo = seccionesNavegacion[
-      seccionesNavegacion.length - 1
-    ].id;
-  }
-
-  activarSeccion(idActivo);
-}
-
-let actualizacionPendiente = false;
-
-function actualizarNavegacion() {
-  if (actualizacionPendiente) return;
-
-  actualizacionPendiente = true;
-
-  requestAnimationFrame(() => {
-    detectarSeccionActiva();
-    actualizacionPendiente = false;
-  });
-}
-
-window.addEventListener('scroll', actualizarNavegacion, {
-  passive: true
-});
-
-window.addEventListener('resize', actualizarNavegacion);
-window.addEventListener('hashchange', actualizarNavegacion);
-
-for (const enlace of links) {
-  enlace.addEventListener('click', () => {
-    activarSeccion(enlace.hash.slice(1));
-  });
-}
-
-actualizarNavegacion();
-
- 
   text($("footerYear"), new Date().getFullYear());
 
   /* Información editable centralizada en config.js */
@@ -445,6 +437,8 @@ actualizarNavegacion();
     presence: null,
     door: null,
     entries: null,
+    distance: null,
+    alarms: null,
     events: [],
     port: null,
     reader: null,
@@ -518,6 +512,20 @@ actualizarNavegacion();
             : String(live.door),
     );
     text($("realEntries"), live.entries === null ? "—" : live.entries);
+
+    /* MOSTRAR DISTANCIA DEL SENSOR */
+    text(
+      $("realDistance"),
+      live.lastAt === null
+        ? "—"
+        : live.distance === null
+          ? "Sin lectura"
+          : live.distance.toFixed(1) + " cm",
+    );
+
+    /* MOSTRAR TOTAL DE ALARMAS */
+    text($("realAlarms"), live.alarms === null ? "—" : live.alarms);
+
     text($("realUpdated"), formatTime(live.lastAt));
     text(
       $("realUpdatedDate"),
@@ -579,6 +587,22 @@ actualizarNavegacion();
       Number(data.entries) >= 0
     )
       live.entries = Number(data.entries);
+
+    /* DISTANCIA REAL DEL HC-SR04 */
+    const distancia = data.distancia;
+
+    live.distance =
+      typeof distancia === "number" &&
+      Number.isFinite(distancia) &&
+      distancia >= 0
+        ? distancia
+        : null;
+
+    /* CONTADOR REAL DE ALARMAS */
+    const alarmas = data.alarmas;
+
+    live.alarms = Number.isInteger(alarmas) && alarmas >= 0 ? alarmas : null;
+
     if (data.event && String(data.event).trim())
       pushEvent({
         key: source + "-" + received + "-" + String(data.event),
@@ -764,48 +788,52 @@ actualizarNavegacion();
     }
   });
 
-/* NEKI HUB - CENTRAR NAVEGACIÓN EN EL CONTENIDO */
+  /* NEKI HUB - CENTRAR NAVEGACIÓN EN EL CONTENIDO */
 
-document.addEventListener("click", function (event) {
-  const enlace = event.target.closest(".nav-link[href^='#']");
+  document.addEventListener(
+    "click",
+    function (event) {
+      const enlace = event.target.closest(".nav-link[href^='#']");
 
-  if (!enlace) return;
+      if (!enlace) return;
 
-  const id = enlace.getAttribute("href").substring(1);
-  const seccion = document.getElementById(id);
+      const id = enlace.getAttribute("href").substring(1);
+      const seccion = document.getElementById(id);
 
-  if (!seccion) return;
+      if (!seccion) return;
 
-  event.preventDefault();
+      event.preventDefault();
 
-  // Inicio conserva su posición original.
-  const destino = id === "inicio"
-    ? seccion
-    : seccion.querySelector(".section-heading") || seccion;
+      // Inicio conserva su posición original.
+      const destino =
+        id === "inicio"
+          ? seccion
+          : seccion.querySelector(".section-heading") || seccion;
 
-  // Altura de la barra superior.
-  const barra = document.querySelector(".topbar");
-  const altoBarra = barra ? barra.offsetHeight : 70;
+      // Altura de la barra superior.
+      const barra = document.querySelector(".topbar");
+      const altoBarra = barra ? barra.offsetHeight : 70;
 
-  // Separación entre la barra y el título.
-  const separacion = 18;
+      // Separación entre la barra y el título.
+      const separacion = 18;
 
-  // Posición exacta a la que debe desplazarse.
-  const posicion =
-    window.scrollY +
-    destino.getBoundingClientRect().top -
-    altoBarra -
-    separacion;
+      // Posición exacta a la que debe desplazarse.
+      const posicion =
+        window.scrollY +
+        destino.getBoundingClientRect().top -
+        altoBarra -
+        separacion;
 
-  window.scrollTo({
-    top: Math.max(0, posicion),
-    behavior: "smooth"
-  });
+      window.scrollTo({
+        top: Math.max(0, posicion),
+        behavior: "smooth",
+      });
 
-  // Mantener actualizada la dirección de la sección.
-  if (window.location.hash !== "#" + id) {
-    history.pushState(null, "", "#" + id);
-  }
-}, true);
-
+      // Mantener actualizada la dirección de la sección.
+      if (window.location.hash !== "#" + id) {
+        history.pushState(null, "", "#" + id);
+      }
+    },
+    true,
+  );
 })();

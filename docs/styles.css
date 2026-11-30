@@ -2522,3 +2522,31 @@ td.empty-table {
     padding: 24px;
   }
 }
+
+/* SECCIÓN 6 - MONITOREO MEJORADO */
+
+/* Computadoras: 3 columnas y 2 filas */
+@media (min-width: 721px) {
+  .monitor-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Distancia del sensor */
+.metric-distance {
+  border-top: 3px solid #38cbed;
+}
+
+/* Contador de alarmas */
+.metric-alarms {
+  border-top: 3px solid #ffcf84;
+}
+
+/* Mantener visible el texto sin lectura */
+.metric-distance strong {
+  font-size: clamp(16px, 2vw, 24px);
+}
+/* SECCIÓN 6 - OCULTAR CONEXIÓN USB */
+#serialBtn {
+  display: none !important;
+}

@@ -835,6 +835,20 @@
                 </div>
               </div>
               <div class="monitor-metrics">
+                <!-- DISTANCIA REAL DEL SENSOR -->
+                <div class="metric metric-distance">
+                  <small>DISTANCIA HC-SR04</small>
+                  <strong id="realDistance">—</strong>
+                  <span>Última medición en centímetros</span>
+                </div>
+
+                <!-- CONTADOR REAL DE ALARMAS -->
+                <div class="metric metric-alarms">
+                  <small>ALARMAS ACTIVADAS</small>
+                  <strong id="realAlarms">—</strong>
+                  <span>Alertas de proximidad registradas</span>
+                </div>
+
                 <div class="metric">
                   <small>ESTADO DEL SENSOR</small
                   ><strong id="realPresence">—</strong
@@ -846,7 +860,7 @@
                   ><span>Situación reportada</span>
                 </div>
                 <div class="metric">
-                  <small>ENTRADAS CONTADAS</small
+                  <small>APERTURAS REGISTRADASS</small
                   ><strong id="realEntries">—</strong
                   ><span>Valor del prototipo</span>
                 </div>
@@ -882,12 +896,14 @@
                   </div>
                 </div>
                 <div class="monitor-channel">
-                  <h4>Comunicación implementable</h4>
+                  <h4>Comunicación en tiempo real.</h4>
                   <div class="channel-step">
                     <span>01</span>
                     <div>
                       <b>ESP32</b
-                      ><small>Envía lecturas JSON reales por USB serial.</small>
+                      ><small
+                        >Proporciona lecturas JSON reales mediante Wi-F</small
+                      >
                     </div>
                   </div>
                   <div class="channel-step">
@@ -895,7 +911,8 @@
                     <div>
                       <b>Laptop / puente</b
                       ><small
-                        >Lectura directa en Chrome/Edge o proceso Python.</small
+                        >Python consulta el ESP32 y transmite las lecturas a
+                        Firebase.</small
                       >
                     </div>
                   </div>
@@ -904,15 +921,15 @@
                     <div>
                       <b>Esta web</b
                       ><small
-                        >Presenta los eventos; para varios dispositivos, lee
-                        Firebase.</small
+                        >Consulta Firebase cada 4 segundos para mostrar datos e
+                        historial.</small
                       >
                     </div>
                   </div>
                   <div class="monitor-guide" id="monitorGuide">
-                    En una laptop con Chrome/Edge, puedes conectar el USB
-                    directamente. Para mostrar datos a visitantes desde sus
-                    teléfonos, configura el puente de Firebase explicado en
+                    Para transmitir datos públicos, una laptop conectada a la
+                    misma red Wi-Fi del ESP32 ejecuta el puente Python y publica
+                    las lecturas en Firebase.
                     <code>README.md</code>.
                   </div>
                 </div>
