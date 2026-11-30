@@ -49,7 +49,7 @@ window.NEKI_CONFIG = {
       {
         title: "Maqueta terminada",
         subtitle: "Fotografía real del resultado",
-        src: "",
+        src: "assets/maquetafin.jpeg",
       },
     ],
     demoVideo: "assets/demo.mp4", // p. ej. 'assets/neki-demo.mp4' (indicar que es video conceptual IA)
